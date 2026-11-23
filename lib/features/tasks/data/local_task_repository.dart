@@ -5,7 +5,7 @@ class LocalTaskRepository implements TaskRepository {
   final List<Task> _tasks = [
     const Task(
       id: 1,
-      title: 'Diseñar interfaz de TaskFlow',
+      title: 'DiseÃ±ar interfaz de TaskFlow',
       description: 'Organizar la pantalla principal de tareas',
       priority: 'Alta',
       isCompleted: true,
@@ -37,7 +37,7 @@ class LocalTaskRepository implements TaskRepository {
     ),
     const Task(
       id: 5,
-      title: 'Preparar entrega de la sesión',
+      title: 'Preparar entrega de la sesiÃ³n',
       description: 'Guardar evidencias y subir a GitHub',
       priority: 'Baja',
       isCompleted: false,
@@ -46,7 +46,7 @@ class LocalTaskRepository implements TaskRepository {
   ];
 
   @override
-  List<Task> getTasks() => List.unmodifiable(_tasks);
+  Future<List<Task>> getTasks() async => List.unmodifiable(_tasks);
 
   @override
   void save(Task task) {

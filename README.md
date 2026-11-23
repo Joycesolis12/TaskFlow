@@ -88,3 +88,63 @@ DELETE /tasks/:id - Eliminar una tarea.
 
 La API se integrará en sesiones posteriores.
 Actualmente TaskFlow utiliza datos locales de prueba.
+
+## API de tareas - Sesión 7
+
+TaskFlow utiliza la API REST pública JSONPlaceholder para consultar tareas mediante HTTP.
+
+### Configuración de la API
+
+- URL base: https://jsonplaceholder.typicode.com
+- Endpoint: /todos
+- Método HTTP: GET
+- Parámetro de consulta: userId=2
+- URL de consulta: https://jsonplaceholder.typicode.com/todos?userId=2
+- Cliente HTTP: Dio
+- Formato de respuesta: JSON
+
+### Datos recibidos
+
+La API proporciona los siguientes campos:
+
+- userId: identificador del usuario.
+- id: identificador de la tarea.
+- title: título de la tarea.
+- completed: indica si la tarea está completada.
+
+### Adaptación al modelo Task
+
+TaskFlow convierte la respuesta JSON en objetos Task mediante el método fromJson().
+
+Como la API no proporciona descripción ni prioridad, la aplicación utiliza los valores:
+
+- Descripción: Sin descripción (API).
+- Prioridad: Sin prioridad (API).
+
+El campo completed se convierte en isCompleted.
+
+### Arquitectura utilizada
+
+La aplicación mantiene la arquitectura MVVM y Provider.
+
+El recorrido de los datos es:
+
+TaskApiService -> RemoteTaskRepository -> TasksViewModel -> TaskListScreen
+
+TaskApiService realiza la consulta HTTP mediante Dio.
+
+RemoteTaskRepository obtiene y administra las tareas recibidas.
+
+TasksViewModel controla la carga, los errores y la actualización de los datos mediante notifyListeners().
+
+TaskListScreen presenta las tareas en pantalla.
+
+### Funcionamiento
+
+Se configuró el usuario 2 para comprobar la consulta de tareas diferentes a las del ejemplo inicial.
+
+La aplicación permite consultar el listado, abrir el detalle y cambiar el estado de una tarea.
+
+Los cambios de estado se guardan temporalmente en memoria. No se envían al servidor y desaparecen al reiniciar la aplicación.
+
+Las cinco tareas locales de la sesión anterior se conservan como respaldo en LocalTaskRepository.
