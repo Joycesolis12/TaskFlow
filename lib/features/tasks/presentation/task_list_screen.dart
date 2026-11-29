@@ -19,9 +19,39 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<TasksViewModel>().loadTasks();
+        final viewModel = context.read<TasksViewModel>();
+
+        if (viewModel.tasks.isEmpty && !viewModel.isLoading) {
+          viewModel.loadTasks();
+        }
       }
     });
+  }
+
+  Future<void> _addTask() async {
+    final draft = await context.push<TaskDraft>('/new');
+
+    if (!mounted || draft == null) return;
+
+    try {
+      await context.read<TasksViewModel>().createTask(
+        draft.title,
+        draft.description,
+        draft.priority,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarea creada correctamente')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo crear la tarea')),
+      );
+    }
   }
 
   @override
@@ -41,15 +71,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
       ),
       body: _buildBody(viewModel),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final draft = await context.push<TaskDraft>('/new');
-
-          if (!context.mounted || draft == null) return;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Formulario válido: ${draft.title}')),
-          );
-        },
+        onPressed: _addTask,
         icon: const Icon(Icons.add),
         label: const Text('Nueva tarea'),
       ),
@@ -91,8 +113,12 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
           return Card(
             child: ListTile(
-              leading: const Icon(Icons.task_alt),
+              leading: Icon(
+                task.isCompleted ? Icons.check_circle : Icons.task_alt,
+                color: task.isCompleted ? Colors.green : null,
+              ),
               title: Text(task.title),
+              subtitle: Text('Prioridad: ${task.priority}'),
               onTap: () {
                 context.push('/task/${task.id}');
               },

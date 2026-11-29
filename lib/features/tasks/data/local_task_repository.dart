@@ -2,48 +2,7 @@ import '../domain/task.dart';
 import 'task_repository.dart';
 
 class LocalTaskRepository implements TaskRepository {
-  final List<Task> _tasks = [
-    const Task(
-      id: 1,
-      title: 'DiseÃ±ar interfaz de TaskFlow',
-      description: 'Organizar la pantalla principal de tareas',
-      priority: 'Alta',
-      isCompleted: true,
-      userId: 1,
-    ),
-    const Task(
-      id: 2,
-      title: 'Implementar modelo Task',
-      description: 'Definir los datos de cada tarea',
-      priority: 'Alta',
-      isCompleted: true,
-      userId: 1,
-    ),
-    const Task(
-      id: 3,
-      title: 'Crear tarjetas reutilizables',
-      description: 'Desarrollar el componente TaskCard',
-      priority: 'Media',
-      isCompleted: true,
-      userId: 1,
-    ),
-    const Task(
-      id: 4,
-      title: 'Verificar listado desplazable',
-      description: 'Probar ListView.builder en Android',
-      priority: 'Media',
-      isCompleted: false,
-      userId: 1,
-    ),
-    const Task(
-      id: 5,
-      title: 'Preparar entrega de la sesiÃ³n',
-      description: 'Guardar evidencias y subir a GitHub',
-      priority: 'Baja',
-      isCompleted: false,
-      userId: 1,
-    ),
-  ];
+  final List<Task> _tasks = [];
 
   @override
   Future<List<Task>> getTasks() async => List.unmodifiable(_tasks);
@@ -51,7 +10,37 @@ class LocalTaskRepository implements TaskRepository {
   @override
   void save(Task task) {
     final index = _tasks.indexWhere((item) => item.id == task.id);
-    if (index == -1) return;
-    _tasks[index] = task;
+    if (index != -1) {
+      _tasks[index] = task;
+    }
+  }
+
+  @override
+  Future<Task> createTask(
+    String title,
+    String description,
+    String priority,
+  ) async {
+    final task = Task(
+      id: DateTime.now().millisecondsSinceEpoch,
+      title: title,
+      description: description,
+      priority: priority,
+      isCompleted: false,
+      userId: 1,
+    );
+
+    _tasks.insert(0, task);
+    return task;
+  }
+
+  @override
+  Future<void> updateTask(Task task) async {
+    save(task);
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    _tasks.removeWhere((task) => task.id == id);
   }
 }

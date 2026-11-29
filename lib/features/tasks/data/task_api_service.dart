@@ -23,12 +23,9 @@ class TaskApiService {
       queryParameters: {'userId': userId},
     );
 
-    debugPrint(
-      'GET /todos?userId=$userId Ã¢â€ â€™ HTTP ${response.statusCode}',
-    );
+    debugPrint('GET /todos -> HTTP ${response.statusCode}');
 
     final rows = response.data;
-
     if (rows == null) {
       throw const FormatException('La respuesta no contiene una lista.');
     }
@@ -37,5 +34,30 @@ class TaskApiService {
       final json = Map<String, dynamic>.from(row as Map);
       return Task.fromJson(json);
     }).toList();
+  }
+
+  Future<Task> createTask(String title) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/todos',
+      data: {'title': title, 'completed': false, 'userId': userId},
+    );
+
+    final json = response.data;
+    if (json == null) {
+      throw const FormatException('Respuesta vacía.');
+    }
+
+    return Task.fromJson(json);
+  }
+
+  Future<void> updateTask(Task task) async {
+    await _dio.patch(
+      '/todos/${task.id}',
+      data: {'title': task.title, 'completed': task.isCompleted},
+    );
+  }
+
+  Future<void> deleteTask(int id) async {
+    await _dio.delete('/todos/$id');
   }
 }

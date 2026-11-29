@@ -6,20 +6,72 @@ class RemoteTaskRepository implements TaskRepository {
   RemoteTaskRepository(this._apiService);
 
   final TaskApiService _apiService;
-  List<Task> _tasks = [];
+
+  final Map<int, Task> _createdTasks = {};
+  final Map<int, Task> _updatedTasks = {};
+  final Set<int> _deletedTaskIds = {};
 
   @override
   Future<List<Task>> getTasks() async {
-    _tasks = await _apiService.getTasks();
-    return List.unmodifiable(_tasks);
+    final serverTasks = await _apiService.getTasks();
+
+    final tasksMap = <int, Task>{};
+
+    for (final task in serverTasks) {
+      if (!_deletedTaskIds.contains(task.id)) {
+        tasksMap[task.id] = _updatedTasks[task.id] ?? task;
+      }
+    }
+
+    tasksMap.addAll(_createdTasks);
+
+    return tasksMap.values.toList();
   }
 
   @override
   void save(Task task) {
-    final index = _tasks.indexWhere((item) => item.id == task.id);
+    _updatedTasks[task.id] = task;
+  }
 
-    if (index == -1) return;
+  @override
+  Future<Task> createTask(
+    String title,
+    String description,
+    String priority,
+  ) async {
+    await _apiService.createTask(title);
 
-    _tasks[index] = task;
+    final task = Task(
+      id: DateTime.now().microsecondsSinceEpoch,
+      title: title,
+      description: description,
+      priority: priority,
+      isCompleted: false,
+      userId: TaskApiService.userId,
+    );
+
+    _createdTasks[task.id] = task;
+
+    return task;
+  }
+
+  @override
+  Future<void> updateTask(Task task) async {
+    await _apiService.updateTask(task);
+
+    if (_createdTasks.containsKey(task.id)) {
+      _createdTasks[task.id] = task;
+    } else {
+      _updatedTasks[task.id] = task;
+    }
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    await _apiService.deleteTask(id);
+
+    _createdTasks.remove(id);
+    _updatedTasks.remove(id);
+    _deletedTaskIds.add(id);
   }
 }
