@@ -3,9 +3,26 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'tasks_view_model.dart';
+import 'task_form_screen.dart';
 
-class TaskListScreen extends StatelessWidget {
+class TaskListScreen extends StatefulWidget {
   const TaskListScreen({super.key});
+
+  @override
+  State<TaskListScreen> createState() => _TaskListScreenState();
+}
+
+class _TaskListScreenState extends State<TaskListScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<TasksViewModel>().loadTasks();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,22 +30,33 @@ class TaskListScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis tareas'),
+        title: const Text('TaskFlow'),
         actions: [
           IconButton(
-            tooltip: 'Actualizar tareas',
-            onPressed: viewModel.isLoading
-                ? null
-                : () => context.read<TasksViewModel>().loadTasks(),
+            onPressed: viewModel.loadTasks,
             icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar tareas',
           ),
         ],
       ),
-      body: _buildBody(context, viewModel),
+      body: _buildBody(viewModel),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          final draft = await context.push<TaskDraft>('/new');
+
+          if (!context.mounted || draft == null) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Formulario válido: ${draft.title}')),
+          );
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva tarea'),
+      ),
     );
   }
 
-  Widget _buildBody(BuildContext context, TasksViewModel viewModel) {
+  Widget _buildBody(TasksViewModel viewModel) {
     if (viewModel.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -41,7 +69,7 @@ class TaskListScreen extends StatelessWidget {
             Text(viewModel.errorMessage!),
             const SizedBox(height: 12),
             ElevatedButton(
-              onPressed: () => context.read<TasksViewModel>().loadTasks(),
+              onPressed: viewModel.loadTasks,
               child: const Text('Reintentar'),
             ),
           ],
@@ -50,40 +78,24 @@ class TaskListScreen extends StatelessWidget {
     }
 
     if (viewModel.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Todavía no hay tareas para mostrar.'),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () => context.read<TasksViewModel>().loadTasks(),
-              child: const Text('Actualizar'),
-            ),
-          ],
-        ),
-      );
+      return const Center(child: Text('No hay tareas disponibles.'));
     }
 
     return RefreshIndicator(
-      onRefresh: () => context.read<TasksViewModel>().loadTasks(),
+      onRefresh: viewModel.loadTasks,
       child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: viewModel.tasks.length,
         itemBuilder: (context, index) {
           final task = viewModel.tasks[index];
+
           return Card(
             child: ListTile(
-              leading: Icon(
-                task.isCompleted
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
-              ),
+              leading: const Icon(Icons.task_alt),
               title: Text(task.title),
-              subtitle: Text('Prioridad: ${task.priority}'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/task/${task.id}'),
+              onTap: () {
+                context.push('/task/${task.id}');
+              },
             ),
           );
         },
