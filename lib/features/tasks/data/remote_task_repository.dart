@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+
+import '../../../core/task_failure.dart';
 import '../domain/task.dart';
 import 'task_api_service.dart';
 import 'task_repository.dart';
@@ -13,19 +16,36 @@ class RemoteTaskRepository implements TaskRepository {
 
   @override
   Future<List<Task>> getTasks() async {
-    final serverTasks = await _apiService.getTasks();
+    try {
+      final serverTasks = await _apiService.getTasks();
 
-    final tasksMap = <int, Task>{};
+      final tasksMap = <int, Task>{};
 
-    for (final task in serverTasks) {
-      if (!_deletedTaskIds.contains(task.id)) {
-        tasksMap[task.id] = _updatedTasks[task.id] ?? task;
+      for (final task in serverTasks) {
+        if (!_deletedTaskIds.contains(task.id)) {
+          tasksMap[task.id] = _updatedTasks[task.id] ?? task;
+        }
       }
+
+      tasksMap.addAll(_createdTasks);
+
+      return List.unmodifiable(tasksMap.values);
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const TaskFailure('El servidor tardó demasiado.');
+      }
+
+      if (error.response?.statusCode != null) {
+        throw TaskFailure(
+          'La API respondió con HTTP ${error.response!.statusCode}.',
+        );
+      }
+
+      throw const TaskFailure('Revisa tu conexión a internet.');
+    } on FormatException {
+      throw const TaskFailure('La API devolvió datos inesperados.');
     }
-
-    tasksMap.addAll(_createdTasks);
-
-    return tasksMap.values.toList();
   }
 
   @override

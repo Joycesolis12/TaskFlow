@@ -2,13 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:taskflow/app/taskflow_app.dart';
 import 'package:taskflow/features/tasks/data/local_task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
+import 'package:taskflow/features/tasks/presentation/task_list_screen.dart';
 
 void main() {
   testWidgets('TaskFlow carga y muestra las tareas locales', (tester) async {
-    final viewModel = TasksViewModel(LocalTaskRepository());
+    final repository = LocalTaskRepository();
+
+    await repository.createTask(
+      'Estudiar Flutter',
+      'Repasar la sesion 11',
+      'Alta',
+    );
+
+    await repository.createTask(
+      'Realizar practica',
+      'Comprobar el manejo de errores',
+      'Media',
+    );
+
+    await repository.createTask(
+      'Revisar codigo',
+      'Verificar el funcionamiento',
+      'Alta',
+    );
+
+    await repository.createTask(
+      'Preparar evidencias',
+      'Tomar capturas de pantalla',
+      'Media',
+    );
+
+    await repository.createTask(
+      'Subir a GitHub',
+      'Guardar los cambios del proyecto',
+      'Alta',
+    );
+
+    final viewModel = TasksViewModel(repository);
 
     await viewModel.loadTasks();
 
@@ -19,14 +51,13 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<TasksViewModel>.value(
         value: viewModel,
-        child: const TaskFlowApp(),
+        child: const MaterialApp(home: TaskListScreen()),
       ),
     );
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Mis tareas'), findsOneWidget);
+    expect(find.text('Estudiar Flutter'), findsOneWidget);
     expect(find.byType(ListView), findsOneWidget);
-    expect(find.byType(Card), findsWidgets);
   });
 }

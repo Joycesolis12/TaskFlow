@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'tasks_view_model.dart';
 
 class TaskDraft {
   const TaskDraft(this.title, this.description, this.priority);
@@ -20,6 +23,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _description = TextEditingController();
+
   String _priority = 'Media';
   DateTime? _selectedDate;
 
@@ -38,88 +42,130 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       lastDate: DateTime(2035),
     );
 
-    if (date != null) {
+    if (date != null && mounted) {
       setState(() => _selectedDate = date);
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    final viewModel = context.read<TasksViewModel>();
+
+    if (viewModel.isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final draft = TaskDraft(
-      _title.text.trim(),
-      _description.text.trim(),
-      _priority,
-    );
+    try {
+      await viewModel.createTask(
+        _title.text.trim(),
+        _description.text.trim(),
+        _priority,
+      );
 
-    context.pop(draft);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarea creada correctamente')),
+      );
+
+      context.pop();
+    } catch (error) {
+      debugPrint('Error al crear tarea: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo crear la tarea. Intenta nuevamente.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nueva tarea')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _title,
-              decoration: const InputDecoration(
-                labelText: 'Título',
-                border: OutlineInputBorder(),
+    final isSaving = context.watch<TasksViewModel>().isSaving;
+
+    return PopScope(
+      canPop: !isSaving,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Nueva tarea')),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _title,
+                enabled: !isSaving,
+                decoration: const InputDecoration(
+                  labelText: 'Título',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final title = value?.trim() ?? '';
+
+                  if (title.isEmpty) return 'Escribe un título.';
+                  if (title.length < 3) {
+                    return 'Usa al menos 3 caracteres.';
+                  }
+
+                  return null;
+                },
               ),
-              validator: (value) {
-                final title = value?.trim() ?? '';
-                if (title.isEmpty) return 'Escribe un título.';
-                if (title.length < 3) return 'Usa al menos 3 caracteres.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _description,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Descripción',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _description,
+                enabled: !isSaving,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _priority,
-              decoration: const InputDecoration(
-                labelText: 'Prioridad',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _priority,
+                decoration: const InputDecoration(
+                  labelText: 'Prioridad',
+                  border: OutlineInputBorder(),
+                ),
+                items: ['Alta', 'Media', 'Baja']
+                    .map(
+                      (value) =>
+                          DropdownMenuItem(value: value, child: Text(value)),
+                    )
+                    .toList(),
+                onChanged: isSaving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _priority = value ?? 'Media';
+                        });
+                      },
               ),
-              items: ['Alta', 'Media', 'Baja']
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                setState(() => _priority = value ?? 'Media');
-              },
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _selectDate,
-              icon: const Icon(Icons.calendar_month),
-              label: Text(
-                _selectedDate == null
-                    ? 'Seleccionar fecha opcional'
-                    : 'Fecha: ${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: isSaving ? null : _selectDate,
+                icon: const Icon(Icons.calendar_month),
+                label: Text(
+                  _selectedDate == null
+                      ? 'Seleccionar fecha opcional'
+                      : 'Fecha: ${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _submit,
-              icon: const Icon(Icons.save),
-              label: const Text('Guardar'),
-            ),
-          ],
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: isSaving ? null : _submit,
+                icon: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(isSaving ? 'Guardando...' : 'Guardar'),
+              ),
+            ],
+          ),
         ),
       ),
     );

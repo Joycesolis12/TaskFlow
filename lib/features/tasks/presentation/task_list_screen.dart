@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'tasks_view_model.dart';
-import 'task_form_screen.dart';
 
 class TaskListScreen extends StatefulWidget {
   const TaskListScreen({super.key});
@@ -29,29 +28,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Future<void> _addTask() async {
-    final draft = await context.push<TaskDraft>('/new');
-
-    if (!mounted || draft == null) return;
-
-    try {
-      await context.read<TasksViewModel>().createTask(
-        draft.title,
-        draft.description,
-        draft.priority,
-      );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tarea creada correctamente')),
-      );
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo crear la tarea')),
-      );
-    }
+    await context.push('/new');
   }
 
   @override
@@ -63,7 +40,9 @@ class _TaskListScreenState extends State<TaskListScreen> {
         title: const Text('TaskFlow'),
         actions: [
           IconButton(
-            onPressed: viewModel.loadTasks,
+            onPressed: viewModel.isLoading || viewModel.isSaving
+                ? null
+                : viewModel.loadTasks,
             icon: const Icon(Icons.refresh),
             tooltip: 'Actualizar tareas',
           ),
@@ -71,7 +50,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
       ),
       body: _buildBody(viewModel),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addTask,
+        onPressed: viewModel.isSaving || viewModel.isLoading ? null : _addTask,
         icon: const Icon(Icons.add),
         label: const Text('Nueva tarea'),
       ),
@@ -85,16 +64,22 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
     if (viewModel.errorMessage != null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(viewModel.errorMessage!),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: viewModel.loadTasks,
-              child: const Text('Reintentar'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 64, color: Colors.red),
+              const SizedBox(height: 16),
+              Text(viewModel.errorMessage!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: viewModel.loadTasks,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       );
     }
