@@ -40,6 +40,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
         title: const Text('TaskFlow'),
         actions: [
           IconButton(
+            tooltip: 'Configuraci\u00f3n',
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.settings),
+          ),
+          IconButton(
             onPressed: viewModel.isLoading || viewModel.isSaving
                 ? null
                 : viewModel.loadTasks,

@@ -148,3 +148,19 @@ La aplicación permite consultar el listado, abrir el detalle y cambiar el estad
 Los cambios de estado se guardan temporalmente en memoria. No se envían al servidor y desaparecen al reiniciar la aplicación.
 
 Las cinco tareas locales de la sesión anterior se conservan como respaldo en LocalTaskRepository.
+
+## Sesion 13 - Preferencias y persistencia ligera
+
+TaskFlow permite guardar el nombre del usuario mediante
+SharedPreferencesAsync y la clave user_name.
+
+- Nombre inicial: Estudiante.
+- Lectura y escritura asincrona.
+- Pantalla de configuracion mediante la ruta /settings.
+- Recuperacion del nombre al reiniciar la aplicacion.
+- Validacion para evitar nombres vacios.
+
+El nombre es una preferencia local no sensible.
+No representa una sesion autenticada y no se almacenan
+contrasenas ni tokens de autenticacion.
+
