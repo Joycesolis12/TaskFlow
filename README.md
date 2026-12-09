@@ -164,3 +164,21 @@ El nombre es una preferencia local no sensible.
 No representa una sesion autenticada y no se almacenan
 contrasenas ni tokens de autenticacion.
 
+
+## Sesion 14 - Busqueda, filtros y accesibilidad
+
+Se incorporaron las siguientes funcionalidades:
+
+- Busqueda por titulo sin distinguir mayusculas.
+- Filtro de tareas pendientes.
+- Combinacion de busqueda y estado.
+- Boton Limpiar filtros.
+- Mensaje cuando no existen coincidencias.
+- Contador de tareas visibles y totales.
+- Etiquetas accesibles e indicadores de estado.
+- Cinco pruebas unitarias adicionales.
+
+La lista visible se calcula desde la lista original.
+Los filtros no eliminan tareas ni realizan nuevas
+consultas a la API.
+

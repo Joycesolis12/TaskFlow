@@ -57,7 +57,21 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Estudiar Flutter'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
     expect(find.text('Estudiar Flutter'), findsOneWidget);
+    expect(find.text('Buscar por título'), findsOneWidget);
+    expect(find.text('Solo pendientes'), findsOneWidget);
+    expect(find.text('Limpiar filtros'), findsOneWidget);
     expect(find.byType(ListView), findsOneWidget);
   });
 }

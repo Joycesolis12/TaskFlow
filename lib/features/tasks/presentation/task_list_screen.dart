@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'tasks_view_model.dart';
+import 'task_search_controls.dart';
 
 class TaskListScreen extends StatefulWidget {
   const TaskListScreen({super.key});
@@ -93,29 +94,71 @@ class _TaskListScreenState extends State<TaskListScreen> {
       return const Center(child: Text('No hay tareas disponibles.'));
     }
 
-    return RefreshIndicator(
-      onRefresh: viewModel.loadTasks,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: viewModel.tasks.length,
-        itemBuilder: (context, index) {
-          final task = viewModel.tasks[index];
+    final visibleTasks = viewModel.visibleTasks;
 
-          return Card(
-            child: ListTile(
-              leading: Icon(
-                task.isCompleted ? Icons.check_circle : Icons.task_alt,
-                color: task.isCompleted ? Colors.green : null,
+    return Column(
+      children: [
+        const TaskSearchControls(),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            '${visibleTasks.length} de ${viewModel.tasks.length} tareas',
+          ),
+        ),
+
+        if (visibleTasks.isEmpty)
+          const Expanded(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'No hay resultados para estos filtros.',
+                  textAlign: TextAlign.center,
+                ),
               ),
-              title: Text(task.title),
-              subtitle: Text('Prioridad: ${task.priority}'),
-              onTap: () {
-                context.push('/task/${task.id}');
-              },
             ),
-          );
-        },
-      ),
+          )
+        else
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: viewModel.loadTasks,
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                itemCount: visibleTasks.length,
+                itemBuilder: (context, index) {
+                  final task = visibleTasks[index];
+
+                  return Card(
+                    child: ListTile(
+                      leading: Semantics(
+                        label: task.isCompleted
+                            ? 'Tarea completada'
+                            : 'Tarea pendiente',
+                        child: Icon(
+                          task.isCompleted
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          color: task.isCompleted ? Colors.green : null,
+                        ),
+                      ),
+                      title: Text(task.title),
+                      subtitle: Text(
+                        'Prioridad: ${task.priority}\n'
+                        '${task.isCompleted ? "Completada" : "Pendiente"}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        context.push('/task/${task.id}');
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
