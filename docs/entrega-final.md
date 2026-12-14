@@ -3,7 +3,7 @@
 ## 1. Proyecto
 
 - **Repositorio:** https://github.com/Joycesolis12/TaskFlow
-- **APK:** app-release.apk, entregado como archivo instalable junto con la presentación final.
+- **APK:** [Descargar APK de TaskFlow v1.0.0](https://github.com/Joycesolis12/TaskFlow/releases/tag/v1.0.0)
 - **Problema que resuelve:** TaskFlow permite organizar las actividades académicas de manera sencilla. Facilita el registro, la consulta y el seguimiento de tareas pendientes y completadas.
 - **Usuario objetivo:** Estudiantes universitarios que necesitan organizar sus actividades académicas.
 - **Historial:** El repositorio cuenta con al menos 16 commits correspondientes al desarrollo del curso.
@@ -54,3 +54,4 @@ Cuando ocurre un problema de conexión, la aplicación muestra un mensaje de err
 - **Limitación conocida:** JSONPlaceholder simula las operaciones de escritura, por lo que los cambios no se almacenan permanentemente en el servidor. Las modificaciones de las tareas se mantienen temporalmente en memoria, mientras que el nombre del usuario se conserva localmente mediante SharedPreferences.
 
 - **Compilación e instalación:** Se generó correctamente el APK mediante flutter build apk --release y se instaló en un dispositivo Android físico para comprobar su funcionamiento.
+
